@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест по физике - Закон сохранения импульса</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            bg: '#0f0f0f',
+                            card: '#1a1a1a',
+                            border: '#2a2a2a',
+                            accent: '#3b82f6',
+                            text: '#e5e5e5',
+                            muted: '#737373'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #0f0f0f;
+            color: #e5e5e5;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        input[type="text"], input[type="number"] {
+            caret-color: #3b82f6;
+            -webkit-appearance: none;
+            -moz-appearance: textfield;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+        .timer-ring {
+            transition: stroke-dashoffset 1s linear;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .pulse-animation {
+            animation: pulse 1s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="dark">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useRef } = React;
+
+        // Google Apps Script URL - замените на свой
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxUiHsdVpKAIReAISRDxpK-ikeRGP8YDLNlx20prhuxARtoJbkuDeW5u3CGUgwauxotNg/exec';
+
+        // Банк вопросов по вариантам
+        const questionBanks = {
+            1: {
+                theoretical: [
+                    {
+                        question: "Импульс тела — это величина, равная:",
+                        options: [
+                            "Произведению массы тела на его скорость",
+                            "Отношению массы тела к его скорости",
+                            "Произведению силы на время её действия",
+                            "Отношению силы к ускорению"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Единица измерения импульса в СИ:",
+                        options: ["кг·м/с", "Н·м", "Дж", "кг·м/с²"],
+                        correct: 0
+                    },
+                    {
+                        question: "Закон сохранения импульса выполняется:",
+                        options: [
+                            "Только в замкнутых системах",
+                            "В любых системах",
+                            "Только при упругих столкновениях",
+                            "Только при наличии внешних сил"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "При абсолютно неупругом ударе тела после столкновения:",
+                        options: [
+                            "Движутся как единое целое",
+                            "Разлетаются в разные стороны",
+                            "Останавливаются",
+                            "Меняют направления на противоположные"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Реактивное движение основано на законе:",
+                        options: [
+                            "Сохранения импульса",
+                            "Всемирного тяготения",
+                            "Гука",
+                            "Архимеда"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Импульс замкнутой системы тел:",
+                        options: [
+                            "Остаётся постоянным",
+                            "Всегда увеличивается",
+                            "Всегда уменьшается",
+                            "Изменяется хаотично"
+                        ],
+                        correct: 0
+                    }
+                ],
+                calculation: [
+                    {
+                        question: "Тело массой 2 кг движется со скоростью 5 м/с. Чему равен его импульс (кг·м/с)?",
+                        answer: 10
+                    },
+                    {
+                        question: "Два тела массами 3 кг и 2 кг движутся навстречу друг другу со скоростями 4 м/с и 6 м/с. Найдите модуль общего импульса системы (кг·м/с).",
+                        answer: 0
+                    },
+                    {
+                        question: "Вагон массой 20 т движется со скоростью 2 м/с и сцепляется с неподвижным вагоном массой 30 т. С какой скоростью (м/с) продолжат движение вагоны? Округлите до целого.",
+                        answer: 1
+                    },
+                    {
+                        question: "Ракета выбрасывает газы со скоростью 1000 м/с. Масса ракеты 500 кг, масса топлива 100 кг. Какую скорость (м/с) приобретёт ракета? Округлите до целого.",
+                        answer: 200
+                    }
+                ]
+            },
+            2: {
+                theoretical: [
+                    {
+                        question: "Изменение импульса тела равно:",
+                        options: [
+                            "Импульсу силы",
+                            "Кинетической энергии",
+                            "Работе силы",
+                            "Мощности"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Замкнутая система — это система, в которой:",
+                        options: [
+                            "Сумма внешних сил равна нулю",
+                            "Нет внутренних сил",
+                            "Тела неподвижны",
+                            "Энергия не сохраняется"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "При упругом столкновении сохраняется:",
+                        options: [
+                            "И импульс, и кинетическая энергия",
+                            "Только импульс",
+                            "Только кинетическая энергия",
+                            "Только потенциальная энергия"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Импульс силы равен:",
+                        options: [
+                            "Произведению силы на время действия",
+                            "Произведению массы на скорость",
+                            "Произведению массы на ускорение",
+                            "Отношению работы к времени"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Ракета движется за счёт:",
+                        options: [
+                            "Отбрасывания газов назад",
+                            "Отталкивания от воздуха",
+                            "Притяжения планет",
+                            "Солнечного ветра"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Если на систему не действуют внешние силы, то:",
+                        options: [
+                            "Импульс системы сохраняется",
+                            "Скорости тел не меняются",
+                            "Тела останавливаются",
+                            "Энергия увеличивается"
+                        ],
+                        correct: 0
+                    }
+                ],
+                calculation: [
+                    {
+                        question: "Мяч массой 500 г летит со скоростью 20 м/с. Чему равен его импульс (кг·м/с)?",
+                        answer: 10
+                    },
+                    {
+                        question: "Тело массой 4 кг движется со скоростью 3 м/с и сталкивается с неподвижным телом массой 2 кг. После неупругого удара они движутся вместе. Найдите их общую скорость (м/с).",
+                        answer: 2
+                    },
+                    {
+                        question: "Два тела массами 5 кг и 3 кг движутся в одном направлении со скоростями 2 м/с и 6 м/с соответственно. Найдите общий импульс системы (кг·м/с).",
+                        answer: 28
+                    },
+                    {
+                        question: "Ракета массой 600 кг выбрасывает 50 кг газов со скоростью 800 м/с. Какую скорость (м/с) приобретёт ракета? Округлите до целого.",
+                        answer: 73
+                    }
+                ]
+            }
+        };
+
+        // Компонент таймера
+        function Timer({ timeLeft, totalTime }) {
+            const percentage = (timeLeft / totalTime) * 100;
+            const circumference = 2 * Math.PI * 45;
+            const strokeDashoffset = circumference - (percentage / 100) * circumference;
+            const isLow = timeLeft <= 30;
+
+            return (
+                <div className="relative w-24 h-24">
+                    <svg className="w-full h-full transform -rotate-90">
+                        <circle
+                            cx="48"
+                            cy="48"
+                            r="45"
+                            stroke="#2a2a2a"
+                            strokeWidth="6"
+                            fill="none"
+                        />
+                        <circle
+                            cx="48"
+                            cy="48"
+                            r="45"
+                            stroke={isLow ? "#ef4444" : "#3b82f6"}
+                            strokeWidth="6"
+                            fill="none"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={strokeDashoffset}
+                            className="timer-ring"
+                            strokeLinecap="round"
+                        />
+                    </svg>
+                    <div className={`absolute inset-0 flex items-center justify-center ${isLow ? 'text-red-500 pulse-animation' : 'text-dark-text'}`}>
+                        <span className="text-2xl font-bold">
+                            {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
+                        </span>
+                    </div>
+                </div>
+            );
+        }
+
+        // Компонент дисклеймера
+        function Disclaimer({ onAccept }) {
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-dark-card border border-dark-border rounded-2xl p-8 max-w-lg w-full">
+                        <div className="text-center mb-6">
+                            <div className="w-16 h-16 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <svg className="w-8 h-8 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </div>
+                            <h2 className="text-2xl font-bold text-dark-text mb-2">Внимание!</h2>
+                        </div>
+                        
+                        <div className="space-y-4 text-dark-muted mb-8">
+                            <p>Перед началом тестирования ознакомьтесь с правилами:</p>
+                            <ul className="space-y-2 text-sm">
+                                <li className="flex items-start gap-2">
+                                    <span className="text-dark-accent mt-1">•</span>
+                                    <span>На каждый вопрос даётся <strong className="text-dark-text">1.5 минуты</strong></span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <span className="text-dark-accent mt-1">•</span>
+                                    <span>Тест содержит <strong className="text-dark-text">10 вопросов</strong>: 6 теоретических и 4 расчётных</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <span className="text-red-500 mt-1">•</span>
+                                    <span className="text-red-400">При сворачивании окна или переходе на другую вкладку тест будет <strong>автоматически завершён</strong></span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <span className="text-dark-accent mt-1">•</span>
+                                    <span>Вернуться к предыдущему вопросу <strong className="text-dark-text">невозможно</strong></span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <span className="text-dark-accent mt-1">•</span>
+                                    <span>В расчётных задачах вводите <strong className="text-dark-text">целое число</strong></span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <button
+                            onClick={onAccept}
+                            className="w-full py-3 px-6 bg-dark-accent hover:bg-blue-600 text-white font-semibold rounded-xl transition-colors"
+                        >
+                            Я понимаю, продолжить
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // Компонент регистрации
+        function Registration({ onStart }) {
+            const [name, setName] = useState('');
+            const [classGroup, setClassGroup] = useState('');
+            const [variant, setVariant] = useState('');
+            const [error, setError] = useState('');
+
+            const classes = ['9Б', '9В', '9Е', '9Ж', '9З', '9И'];
+            const variants = ['1', '2'];
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!name.trim()) {
+                    setError('Введите фамилию и имя');
+                    return;
+                }
+                if (!classGroup) {
+                    setError('Выберите класс');
+                    return;
+                }
+                if (!variant) {
+                    setError('Выберите вариант');
+                    return;
+                }
+                onStart({ name: name.trim(), classGroup, variant: parseInt(variant) });
+            };
+
+            const handleNameChange = (e) => {
+                setName(e.target.value);
+                setError('');
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-dark-card border border-dark-border rounded-2xl p-8 max-w-md w-full">
+                        <div className="text-center mb-8">
+                            <h1 className="text-2xl font-bold text-dark-text mb-2">Тест по физике</h1>
+                            <p className="text-dark-muted">Закон сохранения импульса</p>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            <div>
+                                <label className="block text-sm font-medium text-dark-text mb-2">
+                                    Фамилия и Имя
+                                </label>
+                                <input
+                                    type="text"
+                                    value={name}
+                                    onChange={handleNameChange}
+                                    placeholder=" "
+                                    className="w-full px-4 py-3 bg-dark-bg border border-dark-border rounded-xl text-dark-text placeholder-dark-muted focus:border-dark-accent transition-colors"
+                                    autoComplete="off"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-dark-text mb-2">
+                                    Класс
+                                </label>
+                                <div className="grid grid-cols-3 gap-2">
+                                    {classes.map((cls) => (
+                                        <button
+                                            key={cls}
+                                            type="button"
+                                            onClick={() => { setClassGroup(cls); setError(''); }}
+                                            className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                                                classGroup === cls
+                                                    ? 'bg-dark-accent text-white'
+                                                    : 'bg-dark-bg border border-dark-border text-dark-text hover:border-dark-accent'
+                                            }`}
+                                        >
+                                            {cls}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-dark-text mb-2">
+                                    Вариант
+                                </label>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {variants.map((v) => (
+                                        <button
+                                            key={v}
+                                            type="button"
+                                            onClick={() => { setVariant(v); setError(''); }}
+                                            className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                                                variant === v
+                                                    ? 'bg-dark-accent text-white'
+                                                    : 'bg-dark-bg border border-dark-border text-dark-text hover:border-dark-accent'
+                                            }`}
+                                        >
+                                            Вариант {v}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {error && (
+                                <p className="text-red-500 text-sm text-center">{error}</p>
+                            )}
+
+                            <button
+                                type="submit"
+                                className="w-full py-3 px-6 bg-dark-accent hover:bg-blue-600 text-white font-semibold rounded-xl transition-colors"
+                            >
+                                Начать тест
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        // Компонент вопроса
+        function Question({ question, questionIndex, totalQuestions, onAnswer, timeLeft, totalTime, isCalculation }) {
+            const [selected, setSelected] = useState(null);
+            const [inputValue, setInputValue] = useState('');
+            const inputRef = useRef(null);
+
+            const handleSubmit = () => {
+                if (isCalculation) {
+                    const value = inputValue.trim() === '' ? null : parseInt(inputValue, 10);
+                    onAnswer(value);
+                } else {
+                    onAnswer(selected);
+                }
+            };
+
+            const handleInputChange = (e) => {
+                const value = e.target.value;
+                // Разрешаем только цифры и минус в начале
+                if (value === '' || value === '-' || /^-?\d+$/.test(value)) {
+                    setInputValue(value);
+                }
+            };
+
+            const canSubmit = isCalculation ? inputValue.trim() !== '' : selected !== null;
+
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-dark-card border border-dark-border rounded-2xl p-8 max-w-2xl w-full">
+                        <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center gap-4">
+                                <span className="text-dark-muted text-sm">
+                                    Вопрос {questionIndex + 1} из {totalQuestions}
+                                </span>
+                                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                                    isCalculation 
+                                        ? 'bg-purple-500/20 text-purple-400' 
+                                        : 'bg-blue-500/20 text-blue-400'
+                                }`}>
+                                    {isCalculation ? 'Расчётный' : 'Теоретический'}
+                                </span>
+                            </div>
+                            <Timer timeLeft={timeLeft} totalTime={totalTime} />
+                        </div>
+
+                        <div className="mb-8">
+                            <div className="w-full bg-dark-border rounded-full h-1.5 mb-6">
+                                <div 
+                                    className="bg-dark-accent h-1.5 rounded-full transition-all duration-300"
+                                    style={{ width: `${((questionIndex + 1) / totalQuestions) * 100}%` }}
+                                />
+                            </div>
+                            
+                            <h2 className="text-xl font-semibold text-dark-text leading-relaxed">
+                                {question.question}
+                            </h2>
+                        </div>
+
+                        {isCalculation ? (
+                            <div className="mb-8">
+                                <input
+                                    ref={inputRef}
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="-?[0-9]*"
+                                    value={inputValue}
+                                    onChange={handleInputChange}
+                                    placeholder="Введите целое число"
+                                    className="w-full px-4 py-4 bg-dark-bg border border-dark-border rounded-xl text-dark-text text-lg text-center placeholder-dark-muted focus:border-dark-accent transition-colors"
+                                    autoComplete="off"
+                                    autoFocus
+                                />
+                            </div>
+                        ) : (
+                            <div className="space-y-3 mb-8">
+                                {question.options.map((option, index) => (
+                                    <button
+                                        key={index}
+                                        onClick={() => setSelected(index)}
+                                        className={`w-full p-4 text-left rounded-xl transition-all ${
+                                            selected === index
+                                                ? 'bg-dark-accent text-white'
+                                                : 'bg-dark-bg border border-dark-border text-dark-text hover:border-dark-accent'
+                                        }`}
+                                    >
+                                        <span className="font-medium mr-3">
+                                            {String.fromCharCode(65 + index)}.
+                                        </span>
+                                        {option}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        <button
+                            onClick={handleSubmit}
+                            disabled={!canSubmit}
+                            className={`w-full py-3 px-6 font-semibold rounded-xl transition-colors ${
+                                canSubmit
+                                    ? 'bg-dark-accent hover:bg-blue-600 text-white'
+                                    : 'bg-dark-border text-dark-muted cursor-not-allowed'
+                            }`}
+                        >
+                            {questionIndex < totalQuestions - 1 ? 'Следующий вопрос' : 'Завершить тест'}
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // Компонент результатов
+        function Results({ userData, score, totalQuestions, isCheatAttempt }) {
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-dark-card border border-dark-border rounded-2xl p-8 max-w-md w-full text-center">
+                        {isCheatAttempt ? (
+                            <>
+                                <div className="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                    </svg>
+                                </div>
+                                <h2 className="text-2xl font-bold text-red-500 mb-2">Тест прерван</h2>
+                                <p className="text-dark-muted mb-6">Обнаружен выход из вкладки</p>
+                            </>
+                        ) : (
+                            <>
+                                <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                </div>
+                                <h2 className="text-2xl font-bold text-dark-text mb-2">Тест завершён</h2>
+                                <p className="text-dark-muted mb-6">Результаты отправлены</p>
+                            </>
+                        )}
+
+                        <div className="bg-dark-bg rounded-xl p-6 space-y-4">
+                            <div className="flex justify-between items-center">
+                                <span className="text-dark-muted">Ученик</span>
+                                <span className="text-dark-text font-medium">{userData.name}</span>
+                            </div>
+                            <div className="border-t border-dark-border" />
+                            <div className="flex justify-between items-center">
+                                <span className="text-dark-muted">Класс</span>
+                                <span className="text-dark-text font-medium">{userData.classGroup}</span>
+                            </div>
+                            <div className="border-t border-dark-border" />
+                            <div className="flex justify-between items-center">
+                                <span className="text-dark-muted">Вариант</span>
+                                <span className="text-dark-text font-medium">{userData.variant}</span>
+                            </div>
+                            <div className="border-t border-dark-border" />
+                            <div className="flex justify-between items-center">
+                                <span className="text-dark-muted">Баллы</span>
+                                <span className={`text-xl font-bold ${isCheatAttempt ? 'text-red-500' : 'text-dark-accent'}`}>
+                                    {score} / {totalQuestions}
+                                </span>
+                            </div>
+                            <div className="border-t border-dark-border" />
+                            <div className="flex justify-between items-center">
+                                <span className="text-dark-muted">Попытка</span>
+                                <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                                    isCheatAttempt 
+                                        ? 'bg-red-500/20 text-red-400' 
+                                        : 'bg-green-500/20 text-green-400'
+                                }`}>
+                                    {isCheatAttempt ? 'Недействительна' : 'Засчитана'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Главный компонент
+        function App() {
+            const [step, setStep] = useState('disclaimer'); // disclaimer, registration, test, results
+            const [userData, setUserData] = useState(null);
+            const [questions, setQuestions] = useState([]);
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [answers, setAnswers] = useState([]);
+            const [score, setScore] = useState(0);
+            const [timeLeft, setTimeLeft] = useState(90);
+            const [isCheatAttempt, setIsCheatAttempt] = useState(false);
+            const [resultsSent, setResultsSent] = useState(false);
+            const timerRef = useRef(null);
+
+            const QUESTION_TIME = 90; // 1.5 минуты
+
+            // Перемешивание массива
+            const shuffleArray = (array) => {
+                const shuffled = [...array];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled;
+            };
+
+            // Отправка результатов
+            const sendResults = useCallback(async (data) => {
+                if (resultsSent) return;
+                setResultsSent(true);
+
+                const payload = {
+                    name: data.name,
+                    classGroup: data.classGroup,
+                    variant: data.variant,
+                    score: data.score,
+                    attempt: data.isCheat ? 'Недействительна' : 'Засчитана',
+                    timestamp: new Date().toLocaleString('ru-RU')
+                };
+
+                try {
+                    await fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                } catch (error) {
+                    console.log('Results sending attempted');
+                }
+            }, [resultsSent]);
+
+            // Завершение теста
+            const finishTest = useCallback((cheat = false) => {
+                if (timerRef.current) {
+                    clearInterval(timerRef.current);
+                }
+                
+                setIsCheatAttempt(cheat);
+                setStep('results');
+
+                const finalScore = cheat ? 0 : score;
+                
+                sendResults({
+                    name: userData?.name,
+                    classGroup: userData?.classGroup,
+                    variant: userData?.variant,
+                    score: finalScore,
+                    isCheat: cheat
+                });
+            }, [score, userData, sendResults]);
+
+            // Античит: отслеживание видимости страницы
+            useEffect(() => {
+                if (step !== 'test') return;
+
+                const handleVisibilityChange = () => {
+                    if (document.hidden) {
+                        finishTest(true);
+                    }
+                };
+
+                const handleBlur = () => {
+                    finishTest(true);
+                };
+
+                document.addEventListener('visibilitychange', handleVisibilityChange);
+                window.addEventListener('blur', handleBlur);
+
+                return () => {
+                    document.removeEventListener('visibilitychange', handleVisibilityChange);
+                    window.removeEventListener('blur', handleBlur);
+                };
+            }, [step, finishTest]);
+
+            // Таймер
+            useEffect(() => {
+                if (step !== 'test') return;
+
+                timerRef.current = setInterval(() => {
+                    setTimeLeft((prev) => {
+                        if (prev <= 1) {
+                            handleAnswer(null);
+                            return QUESTION_TIME;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+
+                return () => {
+                    if (timerRef.current) {
+                        clearInterval(timerRef.current);
+                    }
+                };
+            }, [step, currentQuestion]);
+
+            // Начало теста
+            const handleStart = (data) => {
+                setUserData(data);
+                
+                const bank = questionBanks[data.variant];
+                const theoretical = shuffleArray(bank.theoretical).slice(0, 6);
+                const calculation = shuffleArray(bank.calculation).slice(0, 4);
+                
+                // Перемешиваем опции в теоретических вопросах
+                const theoreticalWithShuffledOptions = theoretical.map(q => {
+                    const correctAnswer = q.options[q.correct];
+                    const shuffledOptions = shuffleArray([...q.options]);
+                    const newCorrectIndex = shuffledOptions.indexOf(correctAnswer);
+                    return {
+                        ...q,
+                        options: shuffledOptions,
+                        correct: newCorrectIndex,
+                        isCalculation: false
+                    };
+                });
+                
+                const calculationFormatted = calculation.map(q => ({
+                    ...q,
+                    isCalculation: true
+                }));
+
+                setQuestions([...theoreticalWithShuffledOptions, ...calculationFormatted]);
+                setTimeLeft(QUESTION_TIME);
+                setStep('test');
+            };
+
+            // Обработка ответа
+            const handleAnswer = (answer) => {
+                const question = questions[currentQuestion];
+                let isCorrect = false;
+
+                if (question.isCalculation) {
+                    isCorrect = answer === question.answer;
+                } else {
+                    isCorrect = answer === question.correct;
+                }
+
+                if (isCorrect) {
+                    setScore(prev => prev + 1);
+                }
+
+                setAnswers(prev => [...prev, answer]);
+
+                if (currentQuestion < questions.length - 1) {
+                    setCurrentQuestion(prev => prev + 1);
+                    setTimeLeft(QUESTION_TIME);
+                } else {
+                    finishTest(false);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-dark-bg">
+                    {step === 'disclaimer' && (
+                        <Disclaimer onAccept={() => setStep('registration')} />
+                    )}
+                    {step === 'registration' && (
+                        <Registration onStart={handleStart} />
+                    )}
+                    {step === 'test' && questions.length > 0 && (
+                        <Question
+                            question={questions[currentQuestion]}
+                            questionIndex={currentQuestion}
+                            totalQuestions={questions.length}
+                            onAnswer={handleAnswer}
+                            timeLeft={timeLeft}
+                            totalTime={QUESTION_TIME}
+                            isCalculation={questions[currentQuestion].isCalculation}
+                        />
+                    )}
+                    {step === 'results' && (
+                        <Results
+                            userData={userData}
+                            score={score}
+                            totalQuestions={questions.length}
+                            isCheatAttempt={isCheatAttempt}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
